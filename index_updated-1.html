@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>가상 실험실</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f4f4f9;
+    }
+    .top-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .box {
+      width: 100px;
+      height: 100px;
+      border: 2px dashed #aaa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .plus {
+      font-size: 2em;
+      font-weight: bold;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .chem-btn {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #4CAF50;
+      color: white;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    .chem-btn:hover {
+      background: #45a049;
+    }
+    .mix-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #2196F3;
+      color: white;
+      font-size: 1.2em;
+      cursor: pointer;
+    }
+    .mix-btn:hover {
+      background: #1976D2;
+    }
+    /* 팝업 */
+    .popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .popup-content {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 300px;
+      text-align: center;
+      position: relative;
+    }
+    .close-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 25px; height: 25px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>가상 실험실</h2>
+  <div class="top-container">
+    <div class="box" id="box1"></div>
+    <div class="plus">+</div>
+    <div class="box" id="box2"></div>
+  </div>
+
+  <div class="buttons">
+    <button class="chem-btn">H₂O</button>
+    <button class="chem-btn">Na</button>
+    <button class="chem-btn">Cl₂</button>
+    <button class="chem-btn">O₂</button>
+    <button class="chem-btn">HCl</button>
+  </div>
+
+  <button class="mix-btn" id="mixBtn">섞기</button>
+
+  <!-- 팝업 -->
+  <div class="popup" id="popup">
+    <div class="popup-content">
+      <button class="close-btn" id="closeBtn">x</button>
+      <p id="popupText"></p>
+    </div>
+  </div>
+
+  <script>
+    const box1 = document.getElementById("box1");
+    const box2 = document.getElementById("box2");
+    const chemBtns = document.querySelectorAll(".chem-btn");
+    const mixBtn = document.getElementById("mixBtn");
+    const popup = document.getElementById("popup");
+    const popupText = document.getElementById("popupText");
+    const closeBtn = document.getElementById("closeBtn");
+
+    let selected1 = null;
+    let selected2 = null;
+
+    // 반응 결과 매핑 (총 10개)
+    const reactionResults = {
+      "Na+Cl₂": "염화나트륨(NaCl)이 생성됩니다.",
+      "H₂O+Na": "격렬한 반응으로 수소 기체가 발생합니다.",
+      "HCl+Na": "수소 기체와 염화나트륨이 생성됩니다.",
+      "H₂O+O₂": "특별한 반응은 없습니다.",
+      "H₂O+Cl₂": "HCl과 HClO가 생겨 소독 작용이 있는 산성 용액이 됩니다.",
+      "H₂O+HCl": "HCl이 물에 녹아 강산성 용액(염산)이 됩니다.",
+      "Na+O₂": "나트륨이 불타면서 흰색 산화나트륨을 만듭니다.",
+      "Cl₂+O₂": "보통은 서로 반응하지 않습니다.",
+      "Cl₂+HCl": "일반적으로 반응하지 않습니다.",
+      "O₂+HCl": "보통은 반응하지 않지만 촉매가 있으면 Cl₂와 H₂O가 생깁니다."
+    };
+
+    chemBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chem = btn.textContent;
+        if (!selected1) {
+          selected1 = chem;
+          box1.textContent = chem;
+        } else if (!selected2) {
+          selected2 = chem;
+          box2.textContent = chem;
+        }
+      });
+    });
+
+    box1.addEventListener("click", () => {
+      selected1 = null;
+      box1.textContent = "";
+    });
+    box2.addEventListener("click", () => {
+      selected2 = null;
+      box2.textContent = "";
+    });
+
+    mixBtn.addEventListener("click", () => {
+      if (!selected1 || !selected2) {
+        popupText.textContent = "화학물질을 선택해주세요.";
+      } else {
+        const key1 = `${selected1}+${selected2}`;
+        const key2 = `${selected2}+${selected1}`;
+        if (reactionResults[key1]) {
+          popupText.textContent = reactionResults[key1];
+        } else if (reactionResults[key2]) {
+          popupText.textContent = reactionResults[key2];
+        } else {
+          popupText.textContent = "반응 데이터가 없습니다.";
+        }
+      }
+      popup.style.display = "flex";
+    });
+
+    closeBtn.addEventListener("click", () => {
+      popup.style.display = "none";
+    });
+  </script>
+</body>
+</html>
